@@ -1,0 +1,33 @@
+name: Publish Conan package
+
+# builds the package and uploads it to artifactory whenever a release is made
+on:
+  release:
+    types: [prereleased, published]
+
+jobs:
+  publish-conan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Install Conan
+        run: |
+          python -m pip install conan==2.31.2
+          conan profile detect --force
+
+      - name: Build and upload Conan package
+        env:
+          ARTIFACTORY_TOKEN: ${{ secrets.ARTIFACTORY_TOKEN }}
+          ARTIFACTORY_URL: ${{ secrets.ARTIFACTORY_URL }}
+          ARTIFACTORY_USERNAME: ${{ secrets.ARTIFACTORY_USERNAME }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION=$(echo "$TAG_NAME" | tr '[:upper:]' '[:lower:]')
+          conan remote add artifactory "$ARTIFACTORY_URL" --force
+          conan remote login artifactory "$ARTIFACTORY_USERNAME" --password "$ARTIFACTORY_TOKEN"
+          conan create . --build=missing --version="$VERSION"
+          conan upload "vndriverlib/$VERSION" -r artifactory --confirm

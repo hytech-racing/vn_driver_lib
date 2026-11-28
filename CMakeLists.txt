@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 project(libvncxx CXX)
+include(GNUInstallDirs)
 
 set(SOURCE
         src/attitude.cpp
@@ -29,13 +30,27 @@ set(SOURCE
 
 add_library(libvncxx ${SOURCE})
 
+# built file is libvncxx.a instead of liblibvncxx.a
+set_target_properties(libvncxx PROPERTIES OUTPUT_NAME vncxx)
+
+# the driver uses pthreads (thread.cpp, criticalsection.cpp)
+find_package(Threads REQUIRED)
+target_link_libraries(libvncxx PUBLIC Threads::Threads)
+
 target_include_directories(libvncxx PUBLIC 
     $<INSTALL_INTERFACE:include/libvncxx>
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )
 
 install(
+    TARGETS libvncxx
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+
+install(
     DIRECTORY include/
-    DESTINATION ${CMAKE_INSTALL_PREFIX}/include
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
     FILES_MATCHING PATTERN "*.h" 
 )
